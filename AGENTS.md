@@ -36,7 +36,7 @@ scripts/check.sh            # + install from the lockfile, dependency audit, typ
 The pieces:
 
 ```bash
-bun test src                    # the rules: expiry, quotas, tickets, ranges, names
+bun test src                    # the rules, and the plugin loaded against a fake Sharkord
 scripts/check-types.sh          # type check: fails on this repo's errors, counts the linked SDK's
 bun run build                   # writes the plugin into dist/, and into SHARKORD_PLUGINS_PATH if set
 python3 scripts/check-docs.py   # the docs follow docs/standards.md
@@ -63,11 +63,11 @@ SECURITY.md explains why each one matters.
 
 | Rule | Enforced in | Tested by |
 |---|---|---|
-| A share's token is 18 random bytes, and is its file's only name on disk | `start` in `src/server/index.ts` | Review |
-| Files are served only as downloads: `application/octet-stream`, `attachment` and `nosniff` | the `/f/*` route | Review |
-| The download page escapes the file's name, under a CSP that allows nothing but its own form | the `/d/*` route, `esc` | Review |
-| Starting an upload needs `UPLOAD_FILES` and the right to view and post in that channel; only the uploader can send its chunks, in order | `start`, the `/chunk/*` route | Review |
-| Only the uploader or someone with `MANAGE_STORAGE` deletes a share; only `MANAGE_STORAGE` lists them | `delete`, `list` | Review |
+| A share's token is 18 random bytes, and is its file's only name on disk | `start` in `src/server/index.ts` | `src/server/rules.test.ts` |
+| Files are served only as downloads: `application/octet-stream`, `attachment` and `nosniff` | the `/f/*` route | `src/server/rules.test.ts` |
+| The download page escapes the file's name, under a CSP that allows nothing but its own form | the `/d/*` route, `esc` | `src/server/rules.test.ts` |
+| Starting an upload needs `UPLOAD_FILES` and the right to view and post in that channel; only the uploader can send its chunks, in order | `start`, the `/chunk/*` route | `src/server/rules.test.ts` |
+| Only the uploader or someone with `MANAGE_STORAGE` deletes a share; only `MANAGE_STORAGE` lists them | `delete`, `list` | `src/server/rules.test.ts` |
 | A download is spent before any await, so two presses can't both use the last one | the `/d/*` POST route, `canDownload` | `src/rules.test.ts` |
 | Ranges are clamped to the file | `parseRange` in `src/rules.ts` | `src/rules.test.ts` |
 | File names lose control characters, slashes, quotes, and invisible and direction-changing marks, and are capped by character | `cleanName` in `src/rules.ts` | `src/rules.test.ts` |
