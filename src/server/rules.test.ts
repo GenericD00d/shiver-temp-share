@@ -1,19 +1,29 @@
-import { Permission } from "@sharkord/plugin-sdk";
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, expect, mock, test } from "bun:test";
 import fs from "fs";
 import os from "os";
 import path from "path";
 import { PassThrough, Readable } from "stream";
-import { onLoad, onUnload } from "./index";
 
 // The rules AGENTS.md used to leave to review, tested by loading the plugin against a fake
-// Sharkord and calling its actions and routes as Sharkord would.
+// Sharkord and calling its actions and routes as Sharkord would. The SDK's enums are stubbed,
+// so the test runs before `bun run setup`, as CI and `scripts/check.sh --quick` run it.
+const names = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, key]));
+const Permission = names("UPLOAD_FILES", "MANAGE_STORAGE");
+
+mock.module("@sharkord/plugin-sdk", () => ({
+  Permission,
+  ChannelPermission: names("VIEW_CHANNEL", "SEND_MESSAGES"),
+  FileSaveType: names("MESSAGE"),
+  PluginSlot: names("CHAT_ACTIONS"),
+}));
+
+const { onLoad, onUnload } = await import("./index");
 
 const UPLOADER = 1;
 const OTHER = 2;
 const ADMIN = 9;
 
-type Action = { requires?: Permission; executes: (invoker: { userId: number }, payload: any) => Promise<any> };
+type Action = { requires?: string; executes: (invoker: { userId: number }, payload: any) => Promise<any> };
 type Route = (req: any, res: any, auth: { userId?: number }) => Promise<void> | void;
 
 const dataPath = fs.mkdtempSync(path.join(os.tmpdir(), "temp-share-"));
@@ -45,7 +55,7 @@ const ctx = {
   },
   permissions: {
     userCanInChannel: async () => canPost,
-    userCan: async (userId: number, permission: Permission) => permission === Permission.MANAGE_STORAGE && userId === ADMIN,
+    userCan: async (userId: number, permission: string) => permission === Permission.MANAGE_STORAGE && userId === ADMIN,
   },
   messages: { send: async () => ({ messageId: 1 }), setComponents: async () => {}, edit: async () => {} },
 };
