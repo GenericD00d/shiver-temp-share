@@ -16,6 +16,8 @@ import { pipeline } from "stream/promises";
 import {
   canDownload,
   CHUNK_BYTES,
+  CHUNK_TOO_LARGE,
+  chunkError,
   cleanName,
   formatSize,
   isExpired,
@@ -406,7 +408,7 @@ const onLoad = async (ctx: PluginContext<TPlugin>) => {
       const cap = new Transform({
         transform(chunk: Buffer, _encoding, callback) {
           count += chunk.length;
-          callback(count > limit ? new Error("Chunk too large.") : null, chunk);
+          callback(count > limit ? new Error(CHUNK_TOO_LARGE) : null, chunk);
         },
       });
 
@@ -414,7 +416,9 @@ const onLoad = async (ctx: PluginContext<TPlugin>) => {
         // r+ at the offset lets a retried chunk overwrite a half written one
         await pipeline(req, cap, fs.createWriteStream(filePath(token), { flags: "r+", start: offset }));
       } catch (error) {
-        return sendJson(res, 400, { error: String(error), received: share.received });
+        ctx.logger.error(`chunk for ${token} failed`, error);
+
+        return sendJson(res, 400, { error: chunkError(error), received: share.received });
       } finally {
         uploading.delete(token);
       }

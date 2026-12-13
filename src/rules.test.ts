@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import {
+  CHUNK_TOO_LARGE,
   canDownload,
+  chunkError,
   cleanName,
   isExpired,
   isStale,
@@ -109,4 +111,14 @@ test("names are capped by character and stay valid in a header", () => {
 
   expect(lone).toBe("x_y.txt");
   expect(() => encodeURIComponent(lone)).not.toThrow();
+});
+
+test("a failed chunk never sends the server's paths to the client", () => {
+  const fsError = Object.assign(new Error("EACCES: permission denied, open '/var/lib/sharkord-chat/plugins/temp-share/uploads/abc'"), {
+    code: "EACCES",
+  });
+  expect(chunkError(fsError)).toBe("The chunk couldn't be saved.");
+  expect(chunkError(fsError)).not.toContain("/var/");
+  expect(chunkError(new Error(CHUNK_TOO_LARGE))).toBe(CHUNK_TOO_LARGE);
+  expect(chunkError("anything")).toBe("The chunk couldn't be saved.");
 });

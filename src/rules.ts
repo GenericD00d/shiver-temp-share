@@ -114,9 +114,18 @@ const formatTimeLeft = (expiresAt: number, now: number) => {
   return `${minutes} min`;
 };
 
+const CHUNK_TOO_LARGE = "Chunk too large.";
+
+// what a failed chunk tells the uploader: the cap's own message, or a fixed
+// one, since a file system error names the server's paths
+const chunkError = (error: unknown) =>
+  error instanceof Error && error.message === CHUNK_TOO_LARGE ? CHUNK_TOO_LARGE : "The chunk couldn't be saved.";
+
 export {
   canDownload,
   CHUNK_BYTES,
+  CHUNK_TOO_LARGE,
+  chunkError,
   cleanName,
   formatSize,
   formatTimeLeft,
