@@ -2,18 +2,18 @@
 
 Entries up to 0.0.5 were reconstructed from the commit history on 2026-11-13.
 
-## Unreleased
+## 0.0.7 (2026-12-13)
+
+### Changed
+
+- Built and tested against Sharkord 0.0.33's plugin SDK (`scripts/setup.ts`). The SDK is still
+  version 2 and only gained features, so 0.0.6 keeps working on 0.0.30 to 0.0.33.
 
 ### Fixed
 
 - A chunk that can't be saved now tells the uploader "The chunk couldn't be saved." instead of the
   server's error, which could name the upload's path on the server. The full error goes to the
   server's log.
-
-### Changed
-
-- Built and tested against Sharkord 0.0.33's plugin SDK (`scripts/setup.ts`). The SDK is still
-  version 2 and only gained features, so 0.0.6 keeps working on 0.0.30 to 0.0.33.
 
 ## 0.0.6 (2026-11-13)
 
