@@ -57,9 +57,10 @@ a contract with the server manager's `plugins.json`
 
 ## Verifying a release
 
-Download both files from the release, then:
+Download the files from the release, then:
 
 ```bash
+minisign -Vm <version>.json -P RWQQW6FJ8JoiH9OCzoylrzR48Teh+rcwG584ewgR/vhCwlb80ViRxFAB   # signed with the Shiver key
 sha256sum temp-share-<version>.tar.gz   # matches "checksum" in <version>.json
 tar -tvf temp-share-<version>.tar.gz    # plain files only (each line starts with -): manifest.json, server/, client/
 ```

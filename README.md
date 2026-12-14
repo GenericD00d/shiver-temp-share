@@ -9,7 +9,7 @@ Share big files with a link that dies after N hours or N downloads.
 **This project is vibecoded.** Almost all of it was written by an LLM working from one person's direction, review and bug reports.
 
 - **No independent security audit has been done.** It stores the files members share and serves them to anyone with a link. Read the code before you trust a server to it. Its internal reviews are listed in [SECURITY.md](SECURITY.md#review-history); they are not an outside audit.
-- **Releases are checked only against a checksum published in the same release**, which catches a damaged download but not a compromised account ([RELEASING.md](RELEASING.md#keys)).
+- **Releases are signed with the Shiver key.** The server manager refuses one without a valid signature. A release you install by hand is checked only if you verify it yourself ([RELEASING.md](RELEASING.md#verifying-a-release)).
 - It is early software. Expect rough edges, and expect things to change.
 
 It is offered as-is.
