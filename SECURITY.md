@@ -66,4 +66,5 @@ enforce each line, and their tests, are in [AGENTS.md](AGENTS.md#rules-that-must
 
 | Date | Review | Fixed in | What it found |
 |---|---|---|---|
-| 2026-11-13 | Review of the four Shiver repos, internal and LLM-assisted | This branch | No per-member quota, so one member could hold the whole storage limit; bidi characters in names could disguise a file's type; invalid ranges answered 416 instead of being ignored |
+| 2026-11-13 | Review of the four Shiver repos, internal and LLM-assisted | `2b5d080` | No per-member quota, so one member could hold the whole storage limit; bidi characters in names could disguise a file's type; invalid ranges answered 416 instead of being ignored |
+| 2026-12-04 | Review of the four Shiver repos, internal and LLM-assisted; read only, nothing was run | `17dfd57`, `4fa38f5`, `1ff4dc9`, `40f4408` | A failed upload sent the raw error to the client; releases were not signed; rules marked as checked by review had no tests |
