@@ -24,13 +24,17 @@ It is offered as-is.
 
 ## Install
 
+Needs Sharkord 0.0.35 or newer. Sharkord loads only plugins built for its own plugin SDK version, so
+0.0.8 and later (SDK 3) don't load on 0.0.34 or older, and 0.0.7 and earlier (SDK 2) don't load on
+0.0.35. Update the plugin with Sharkord.
+
 With the [Shiver Server Manager](https://github.com/GenericD00d/shiver-server-manager), install it from the server's plugins. By hand: `bun run setup` once, then `bun run build` (see [Building](#building)), copy the built folder into your server's plugins directory, and enable it under Server Settings → Plugins.
 
 If you're behind a reverse proxy, make sure it allows request bodies of at least 50 MB (nginx: `client_max_body_size 60m;`).
 
 ## Usage
 
-Press the file-with-clock button beside the composer, pick a file, a lifetime and a number of downloads, and send. Share the card's link with whoever should have the file. The uploader, or an admin, can delete it from the card.
+Press the file-with-clock button beside the composer, pick a file, a lifetime and a number of downloads, and send. In a thread, the card is posted in the thread. Share the card's link with whoever should have the file. The uploader, or an admin, can delete it from the card.
 
 Set **File sharing channel** to show the button only in that channel and keep other chat bars uncluttered. Switch off **Only show in the file sharing channel** (or leave the channel empty) to show it everywhere. Changes apply to everyone right away, no reload needed.
 
@@ -61,6 +65,9 @@ Files live in the plugin's `dataPath/files`. Uninstalling the plugin removes the
 ## Known limitations
 
 - Anyone holding a link can use it until it runs out; there is no per-person access.
+- Not in direct messages: Sharkord lets a plugin post only in its own conversations, so there's
+  nowhere to put the card. For the same reason, **Redirect attachments over (MB)** applies only in
+  server channels: Sharkord doesn't show plugins attachments sent in direct messages.
 
 ## Building
 

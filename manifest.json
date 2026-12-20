@@ -4,6 +4,6 @@
   "author": "GenericD00d",
   "description": "Share large files with links that expire after a set time or number of downloads.",
   "homepage": "https://github.com/GenericD00d/shiver-temp-share",
-  "sdkVersion": 2,
-  "version": "0.0.7"
+  "sdkVersion": 3,
+  "version": "0.0.8"
 }

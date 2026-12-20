@@ -1,3 +1,4 @@
+import type { PluginSlot, TPluginSlotProps } from "@sharkord/plugin-sdk";
 import {
   actions,
   createCallAction,
@@ -49,12 +50,14 @@ const mutedStyle: CSSProperties = { color: "var(--muted-foreground)", fontSize: 
 const uploadFile = async (
   file: File,
   channelId: number,
+  parentMessageId: number | undefined,
   hours: number,
   downloads: number,
   onProgress: (fraction: number) => void,
 ) => {
   const { token, chunkBytes } = await callAction("start", {
     channelId,
+    parentMessageId,
     name: file.name,
     size: file.size,
     hours,
@@ -97,8 +100,13 @@ const uploadFile = async (
 // costs no request
 let configRequest: Promise<TShareConfig> | undefined;
 
-const ShareSlot = memo(({ channelId }: { channelId: number }) => {
+type TSlotProps = TPluginSlotProps[PluginSlot.CHAT_ACTIONS];
+
+// Sharkord 0.0.35 shows CHAT_ACTIONS in threads too, so the card follows the composer into one
+const ShareSlot = memo(({ channelId, parentMessageId }: TSlotProps) => {
   const [shareChannelId, setShareChannelId] = useState<number>();
+  // the plugin can't post the card in a direct message, and start refuses one
+  const isDm = useStoreSelector((state) => state.channels.find((c) => c.id === channelId)?.isDm ?? false);
 
   useEffect(() => {
     configRequest ??= callAction("config", {});
@@ -112,13 +120,13 @@ const ShareSlot = memo(({ channelId }: { channelId: number }) => {
     setShareChannelId(config.shareChannelId);
   });
 
-  if (shareChannelId === undefined) return null;
+  if (shareChannelId === undefined || isDm) return null;
   if (shareChannelId !== 0 && shareChannelId !== channelId) return null;
 
-  return <ShareButton channelId={channelId} />;
+  return <ShareButton channelId={channelId} parentMessageId={parentMessageId} />;
 });
 
-const ShareButton = memo(({ channelId }: { channelId: number }) => {
+const ShareButton = memo(({ channelId, parentMessageId }: TSlotProps) => {
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File>();
   const [hours, setHours] = useState(24);
@@ -153,7 +161,7 @@ const ShareButton = memo(({ channelId }: { channelId: number }) => {
     setProgress(0);
 
     try {
-      await uploadFile(file, channelId, hours, downloads, setProgress);
+      await uploadFile(file, channelId, parentMessageId, hours, downloads, setProgress);
       setFile(undefined);
       setOpen(false);
     } catch (err) {
@@ -161,7 +169,7 @@ const ShareButton = memo(({ channelId }: { channelId: number }) => {
     } finally {
       setProgress(undefined);
     }
-  }, [file, channelId, hours, downloads]);
+  }, [file, channelId, parentMessageId, hours, downloads]);
 
   const busy = progress !== undefined;
 

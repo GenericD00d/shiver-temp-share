@@ -47,6 +47,18 @@ its id, and the release asset names stay `temp-share-<version>.tar.gz`.
 
 **Consequences:** `memberLimitMb` (default 5 GB) and `maxPendingUploads` (default 3), checked in `start`. Setting the member limit to 0 leaves only the total.
 
+## 2026-12-20: Plugin SDK 3, with native permissions and no direct messages
+
+**Why:** Sharkord 0.0.35 moved to plugin SDK 3 and loads only plugins built for it. It dropped the
+per-role access settings for a plugin's actions and routes, keeping a native permission the plugin
+names as a floor, and lets a plugin post only in its own direct-message conversations.
+
+**Consequences:** 0.0.8 needs Sharkord 0.0.35 or newer. `start` and `list` require `UPLOAD_FILES` and
+`MANAGE_STORAGE` with `requiresNativePermission`, rather than a plugin permission admins could hand
+to any role, so the rules in SECURITY.md hold whatever the settings say. `start` refuses a direct
+message up front, since the card could not be posted there, and the button is hidden in one. The
+button now also shows in threads, and the card is posted in the thread.
+
 ## Bug log
 
 ### One member could hold the whole storage limit (fixed)

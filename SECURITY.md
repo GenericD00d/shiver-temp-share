@@ -30,7 +30,7 @@ enforce each line, and their tests, are in [AGENTS.md](AGENTS.md#rules-that-must
 | Untrusted | Where it comes in | What guards it |
 |---|---|---|
 | Anyone on the internet | `/d/<token>` and `/f/<token>/<ticket>` | 144-bit tokens and 96-bit tickets; files served only as `attachment`, `application/octet-stream` and `nosniff`; the page escapes the name under a CSP that allows nothing but its own form |
-| Members uploading | The `start` action and `/chunk/<token>` | `UPLOAD_FILES` and the right to post in the channel; only the uploader's chunks, in order, capped; size, lifetime and download limits; the total storage limit, a per-member limit, and a cap on each member's unfinished uploads |
+| Members uploading | The `start` action and `/chunk/<token>` | `UPLOAD_FILES`, as a native permission no admin setting lowers; a server channel the member can see and post in, never a direct message, and only a thread of that channel; only the uploader's chunks, in order, capped; size, lifetime and download limits; the total storage limit, a per-member limit, and a cap on each member's unfinished uploads |
 | File names members give | The card, the page and the download's name | Control characters, slashes and quotes replaced; invisible and direction-changing marks dropped; capped by character; escaped in HTML; encoded in the header |
 | Members deleting | The `delete` action | The uploader, or `MANAGE_STORAGE` |
 | Range requests | `/f/*` | Clamped to the file |
@@ -61,6 +61,10 @@ enforce each line, and their tests, are in [AGENTS.md](AGENTS.md#rules-that-must
 - **Each member has a share of the storage limit**, and a cap on unfinished uploads, so one member
   can't fill the total or hold it with uploads they never finish.
 - **Names lose invisible and direction-changing marks**, so a file's type reads as it is.
+- **Access is the plugin's call, not a setting.** Since Sharkord 0.0.35 a plugin's actions and
+  routes have no per-role access settings: `start` and `list` require `UPLOAD_FILES` and
+  `MANAGE_STORAGE` as native permissions, `/chunk/*` a signed-in uploader, and the download routes
+  are public, as the links are meant to be.
 
 ## Review history
 
