@@ -8,6 +8,8 @@ type TShare = {
   ready: boolean;
   uploaderId: number;
   channelId: number;
+  /** the thread the card is posted in, when the upload started in one */
+  parentMessageId?: number;
   hours: number;
   downloadsLeft: number;
   /**
@@ -38,6 +40,8 @@ type TPlugin = {
     start: {
       payload: {
         channelId: number;
+        /** the thread the composer was in, if any */
+        parentMessageId?: number;
         name: string;
         size: number;
         hours: number;

@@ -2,6 +2,35 @@
 
 Entries up to 0.0.5 were reconstructed from the commit history on 2026-11-13.
 
+## 0.0.8 (2026-12-20)
+
+### Changed
+
+- **Needs Sharkord 0.0.35 or newer.** Built against Sharkord 0.0.35's plugin SDK
+  (`scripts/setup.ts`), which is version 3, and Sharkord loads only a plugin built for its own SDK
+  version: 0.0.34 and older refuse 0.0.8, and 0.0.35 refuses 0.0.7. Update Sharkord and the plugin
+  together. Existing shares carry on.
+- `UPLOAD_FILES` to share and `MANAGE_STORAGE` to list every share are now fixed requirements.
+  Sharkord 0.0.35 dropped the per-role access settings for a plugin's actions and routes, so an
+  admin can no longer widen or narrow them, and any such setting made before no longer applies.
+  The download links stay public, as they always were by default. Who sees the button is still
+  set under the plugin's component access.
+- The minute-by-minute clean-up runs as a Sharkord task, which stops with the plugin and never
+  overlaps itself.
+- **Redirect attachments over (MB)** now applies only in server channels: Sharkord 0.0.35 no
+  longer shows plugins the attachments sent in direct messages.
+
+### Added
+
+- The button works in a thread's composer, where Sharkord 0.0.35 now shows it, and the card is
+  posted in that thread.
+
+### Removed
+
+- Sharing in a direct message. Sharkord 0.0.35 lets a plugin post only in its own conversations, so
+  the card could no longer be posted there and the whole upload would be wasted. The button is
+  hidden in direct messages, and starting a share in one is refused before anything is uploaded.
+
 ## 0.0.7 (2026-12-13)
 
 ### Changed

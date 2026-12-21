@@ -33,8 +33,6 @@ import {
 } from "../rules";
 import type { TPlugin, TShare, TShareCard } from "../types";
 
-let sweepTimer: ReturnType<typeof setInterval> | undefined;
-
 const esc = (text: string) =>
   text.replace(
     /[&<>"']/g,
@@ -229,9 +227,12 @@ const onLoad = async (ctx: PluginContext<TPlugin>) => {
   };
 
   await sweep();
-  sweepTimer = setInterval(() => {
-    sweep().catch((error) => ctx.logger.error("sweep failed", error));
-  }, 60_000);
+  // Sharkord's task runner cancels it on unload and never starts a run while one is going
+  ctx.tasks.register({
+    name: "sweep",
+    intervalMs: 60_000,
+    executes: sweep, // a failed run is logged by Sharkord, and the next one tries again
+  });
 
   ctx.ui.enable({ [PluginSlot.CHAT_ACTIONS]: Permission.UPLOAD_FILES });
 
@@ -269,10 +270,11 @@ const onLoad = async (ctx: PluginContext<TPlugin>) => {
 
   ctx.actions.register({
     name: "start",
-    requires: Permission.UPLOAD_FILES,
+    // a native permission is a floor no admin setting can lower
+    requiresNativePermission: Permission.UPLOAD_FILES,
     executes: async (invoker, payload) => {
       const name = cleanName(String(payload.name ?? ""));
-      const { channelId, size, hours, downloads } = payload;
+      const { channelId, parentMessageId, size, hours, downloads } = payload;
 
       const shareChannelId = shareChannel();
 
@@ -290,12 +292,27 @@ const onLoad = async (ctx: PluginContext<TPlugin>) => {
         throw new Error(`Downloads must be 1 to ${settings.get("maxDownloads")}.`);
       }
 
-      const [canView, canSend] = await Promise.all([
+      // channels.get never returns a direct message, where the plugin could not post the card at
+      // the end, nor a channel hidden from the member
+      const [channel, canView, canSend] = await Promise.all([
+        ctx.channels.get(channelId, { userId: invoker.userId }),
         ctx.permissions.userCanInChannel(invoker.userId, channelId, ChannelPermission.VIEW_CHANNEL),
         ctx.permissions.userCanInChannel(invoker.userId, channelId, ChannelPermission.SEND_MESSAGES),
       ]);
 
+      if (!channel) throw new Error("Files can only be shared in a server channel.");
       if (!canView || !canSend) throw new Error("You cannot post in this channel.");
+
+      // checked now rather than when the card is posted, so a bad thread doesn't waste the upload
+      if (parentMessageId !== undefined) {
+        const parent = Number.isInteger(parentMessageId)
+          ? await ctx.messages.get(parentMessageId, { userId: invoker.userId })
+          : undefined;
+
+        if (!parent || parent.channelId !== channelId || parent.parentMessageId) {
+          throw new Error("That thread was not found.");
+        }
+      }
 
       const limit = settings.get("storageLimitMb") * MB;
       const used = usedBytes(shares.values());
@@ -330,6 +347,7 @@ const onLoad = async (ctx: PluginContext<TPlugin>) => {
         ready: false,
         uploaderId: invoker.userId,
         channelId,
+        ...(parentMessageId !== undefined && { parentMessageId }),
         hours,
         downloadsLeft: downloads,
         tickets: {},
@@ -362,7 +380,7 @@ const onLoad = async (ctx: PluginContext<TPlugin>) => {
 
   ctx.actions.register({
     name: "list",
-    requires: Permission.MANAGE_STORAGE,
+    requiresNativePermission: Permission.MANAGE_STORAGE,
     executes: async () => ({
       usedBytes: usedBytes(shares.values()),
       limitBytes: settings.get("storageLimitMb") * MB,
@@ -437,7 +455,11 @@ const onLoad = async (ctx: PluginContext<TPlugin>) => {
           const { messageId } = await ctx.messages.send(
             share.channelId,
             `<p>📦 <strong>${esc(share.name)}</strong> (${formatSize(share.size)})</p>`,
-            { previews: false, components: [{ name: "share", props: toCard(share) }] },
+            {
+              previews: false,
+              parentMessageId: share.parentMessageId,
+              components: [{ name: "share", props: toCard(share) }],
+            },
           );
 
           share.messageId = messageId;
@@ -549,8 +571,6 @@ const onLoad = async (ctx: PluginContext<TPlugin>) => {
 };
 
 const onUnload = (ctx: UnloadPluginContext) => {
-  clearInterval(sweepTimer);
-  sweepTimer = undefined;
   ctx.logger.log("Temp share unloaded");
 };
 

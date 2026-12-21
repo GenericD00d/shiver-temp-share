@@ -23,13 +23,24 @@ const UPLOADER = 1;
 const OTHER = 2;
 const ADMIN = 9;
 
-type Action = { requires?: string; executes: (invoker: { userId: number }, payload: any) => Promise<any> };
+type Action = { requiresNativePermission?: string; executes: (invoker: { userId: number }, payload: any) => Promise<any> };
 type Route = (req: any, res: any, auth: { userId?: number }) => Promise<void> | void;
 
 const dataPath = fs.mkdtempSync(path.join(os.tmpdir(), "temp-share-"));
 const actions = new Map<string, Action>();
 const routes = new Map<string, Route>();
+const tasks = new Map<string, { intervalMs: number; executes: () => Promise<void> }>();
+const sent: { channelId: number; parentMessageId?: number }[] = [];
 let canPost = true;
+// channel 5 is a server channel, 6 a direct message (channels.get never returns one); message 40
+// starts a thread in 5, 41 is a reply in it, and 42 is in another channel
+const CHANNEL = 5;
+const DM = 6;
+const messages: Record<number, { id: number; channelId: number; parentMessageId: number | null }> = {
+  40: { id: 40, channelId: CHANNEL, parentMessageId: null },
+  41: { id: 41, channelId: CHANNEL, parentMessageId: 40 },
+  42: { id: 42, channelId: 7, parentMessageId: null },
+};
 
 const ctx = {
   dataPath,
@@ -47,7 +58,8 @@ const ctx = {
   hooks: { onBeforeFileSave: () => {} },
   events: { on: () => {} },
   push: { toAll: () => {} },
-  channels: { get: async () => undefined },
+  tasks: { register: (task: { name: string; intervalMs: number; executes: () => Promise<void> }) => tasks.set(task.name, task) },
+  channels: { get: async (channelId: number) => (channelId === CHANNEL ? { id: CHANNEL, name: "files" } : undefined) },
   actions: { register: (action: Action & { name: string }) => actions.set(action.name, action) },
   http: {
     get: (route: string, handler: Route) => routes.set(`GET ${route}`, handler),
@@ -57,7 +69,16 @@ const ctx = {
     userCanInChannel: async () => canPost,
     userCan: async (userId: number, permission: string) => permission === Permission.MANAGE_STORAGE && userId === ADMIN,
   },
-  messages: { send: async () => ({ messageId: 1 }), setComponents: async () => {}, edit: async () => {} },
+  messages: {
+    send: async (channelId: number, _content: string, options: { parentMessageId?: number }) => {
+      sent.push({ channelId, parentMessageId: options.parentMessageId });
+
+      return { messageId: 1 };
+    },
+    get: async (messageId: number) => messages[messageId],
+    setComponents: async () => {},
+    edit: async () => {},
+  },
 };
 
 await onLoad(ctx as never);
@@ -131,7 +152,7 @@ test("the download page escapes the name, under a CSP that allows nothing but it
 });
 
 test("starting needs UPLOAD_FILES and the channel; only the uploader sends chunks, in order", async () => {
-  expect(actions.get("start")!.requires).toBe(Permission.UPLOAD_FILES);
+  expect(actions.get("start")!.requiresNativePermission).toBe(Permission.UPLOAD_FILES);
 
   canPost = false;
   await expect(act("start", UPLOADER, { name: "a", channelId: 5, size: 4, hours: 1, downloads: 1 })).rejects.toThrow(
@@ -148,7 +169,7 @@ test("starting needs UPLOAD_FILES and the channel; only the uploader sends chunk
 });
 
 test("only the uploader or MANAGE_STORAGE deletes a share; only MANAGE_STORAGE lists them", async () => {
-  expect(actions.get("list")!.requires).toBe(Permission.MANAGE_STORAGE);
+  expect(actions.get("list")!.requiresNativePermission).toBe(Permission.MANAGE_STORAGE);
 
   const listed = async () => (await act("list", ADMIN, {})).shares.map((s: { token: string }) => s.token);
   const mine = await upload("mine", "x");
@@ -161,4 +182,25 @@ test("only the uploader or MANAGE_STORAGE deletes a share; only MANAGE_STORAGE l
   await act("delete", ADMIN, { token: theirs });
   expect(await listed()).not.toContain(mine);
   expect(await listed()).not.toContain(theirs);
+});
+
+test("a direct message is refused before any upload, and a card follows the composer into a thread", async () => {
+  const start = (extra: object) =>
+    act("start", UPLOADER, { name: "a", channelId: CHANNEL, size: 1, hours: 1, downloads: 1, ...extra });
+
+  await expect(start({ channelId: DM })).rejects.toThrow("server channel");
+  // a reply, a message in another channel, a missing message and a non-number are not threads
+  for (const parentMessageId of [41, 42, 99, "40"]) {
+    await expect(start({ parentMessageId })).rejects.toThrow("thread was not found");
+  }
+
+  const { token } = await start({ parentMessageId: 40 });
+
+  sent.length = 0;
+  expect((await call("POST /chunk/*", `/chunk/${token}?offset=0`, { userId: UPLOADER, body: "x" })).status).toBe(200);
+  expect(sent).toEqual([{ channelId: CHANNEL, parentMessageId: 40 }]);
+});
+
+test("the sweep is a Sharkord task, so it stops with the plugin", () => {
+  expect(tasks.get("sweep")?.intervalMs).toBe(60_000);
 });
